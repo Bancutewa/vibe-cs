@@ -1,0 +1,9 @@
+.godot/
+tools/godot/
+tools/*.zip
+tools/*.tpz
+tools/windows_*_x86_64.exe
+build/
+reports/
+*.log
+tools/version.txt

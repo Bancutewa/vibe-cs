@@ -1,0 +1,30 @@
+TACTICAL STRIKE / 0.1.0-alpha
+
+Run TacticalStrike.exe. Keep TacticalStrike.pck in the same folder.
+Source: https://github.com/Bancutewa/vibe-cs
+
+WASD move / Mouse look / Left click fire / Right click aim
+R reload / Space jump / Ctrl crouch / Shift walk
+1 primary / 2 Desert Eagle / 3 AWP / F inspect
+X select grenade / G throw / B supply menu
+Hold E: plant 3 seconds at A/B, defuse 5 seconds next to bomb
+Tab scoreboard / Esc pause / F6 spawn bot in Practice / F12 screenshot
+
+Start with Deathmatch, 10 bots, Normal difficulty.
+Use Practice and the B menu for free loadout and infinite ammunition.
+
+PERFORMANCE LAB
+Each standard test: 10 seconds warmup + 60 seconds capture.
+The seven-test suite takes about 8 minutes 10 seconds plus setup.
+JSON and per-frame CSV files are saved under reports/.
+Open Reports from the results menu. Missing metrics are null.
+GPU utilization is unavailable; GPU render time is measured when supported.
+
+The game defaults to Vulkan Forward+.
+If your GPU cannot launch it, run from PowerShell:
+  .\TacticalStrike.exe --rendering-method gl_compatibility
+
+This is a playable alpha. Original procedural art, transform animations,
+simplified bomb rules and ground-only bot navigation have documented limits.
+It is not CS2, an AAA asset pack, or a Unity project.
+Godot license and third-party notices are included alongside the executable.
