@@ -26,6 +26,9 @@ var last_path = ""
 var settling_frames = 0
 var sampler_updated_ms = 0
 var last_sampler_stamp = ""
+var previous_frame_usec = 0
+var capture_started = false
+var measured_elapsed = 0.0
 
 func setup(owner_game) -> void:
 	game = owner_game
@@ -44,12 +47,21 @@ func start_memory_sampler() -> void:
 	OS.create_process("powershell.exe",PackedStringArray(["-NoProfile","-WindowStyle","Hidden","-ExecutionPolicy","Bypass","-File",path,"-ProcessId",str(OS.get_process_id()),"-OutputPath",report_directory.path_join("telemetry-%s.json"%OS.get_process_id())]),false)
 
 func load_history() -> void:
+	var history_path = report_directory.path_join("history.json")
+	if FileAccess.file_exists(history_path):
+		var parser = JSON.new()
+		if parser.parse(FileAccess.get_file_as_string(history_path))==OK and parser.data is Array:
+			for item in parser.data:
+				if item is Dictionary and item.has("summary"): results.append(item)
+			return
 	var directory = DirAccess.open(report_directory)
 	if directory==null: return
 	for file in directory.get_files():
 		if file.ends_with(".json") and file.begins_with("run-"):
 			var data = JSON.parse_string(FileAccess.get_file_as_string(report_directory.path_join(file)))
-			if data is Dictionary and data.has("summary"): results.append(data)
+			if data is Dictionary and data.has("summary"):
+				data.erase("samples")
+				results.append(data)
 	if results.size()>30: results = results.slice(results.size()-30)
 
 func start(index: int,all_scenarios: bool = false,smoke_test: bool = false) -> void:
@@ -80,6 +92,9 @@ func begin_scenario(index: int) -> void:
 	samples.clear()
 	history.clear()
 	settling_frames = 5
+	previous_frame_usec = Time.get_ticks_usec()
+	capture_started = false
+	measured_elapsed = 0
 	game.settings.preset = 3 if scenario==6 else saved_preset
 	if scenario==6:
 		game.settings.shadows = 3
@@ -110,12 +125,15 @@ func update_camera(t: float) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(game): return
 	if not active: return
+	var now_usec = Time.get_ticks_usec()
+	var frame_seconds = maxf(0.000001,(now_usec-previous_frame_usec)/1000000.0)
+	previous_frame_usec = now_usec
 	if settling_frames>0:
 		settling_frames -= 1
 		return
-	elapsed += delta
+	elapsed += frame_seconds
 	update_camera(maxf(0,elapsed-warmup))
-	effect_clock -= delta
+	effect_clock -= frame_seconds
 	if scenario>=4 and effect_clock<=0:
 		effect_clock = 1.2 if scenario!=6 else 0.6
 		var cycle = int(elapsed/1.2)
@@ -124,7 +142,7 @@ func _process(delta: float) -> void:
 		game.effects.burst(p+Vector3(2,0,0),"explosion",1.6)
 		game.effects.burst(p-Vector3(2,0,0),"fire",5)
 		game.audio.play_at("explosion",p,-13)
-	metrics_clock -= delta
+	metrics_clock -= frame_seconds
 	if metrics_clock<=0:
 		metrics_clock = 0.5
 		var text = FileAccess.get_file_as_string(report_directory.path_join("telemetry-%s.json"%OS.get_process_id())) if FileAccess.file_exists(report_directory.path_join("telemetry-%s.json"%OS.get_process_id())) else ""
@@ -138,11 +156,15 @@ func _process(delta: float) -> void:
 					cpu_sampler = parser.data
 		if Time.get_ticks_msec()-sampler_updated_ms>3500: cpu_sampler = {}
 	if elapsed<warmup: return
+	if not capture_started:
+		capture_started = true
+		return
+	measured_elapsed += frame_seconds
 	var viewport = get_viewport()
 	var cpu_ms = RenderingServer.viewport_get_measured_render_time_cpu(viewport.get_viewport_rid())
 	var gpu_ms = RenderingServer.viewport_get_measured_render_time_gpu(viewport.get_viewport_rid())
 	var sample = {
-		"time_s":elapsed-warmup,"frame_ms":delta*1000.0,
+		"time_s":measured_elapsed,"frame_ms":frame_seconds*1000.0,
 		"main_process_ms":Performance.get_monitor(Performance.TIME_PROCESS)*1000,
 		"physics_ms":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000,
 		"navigation_ms":Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS)*1000,
@@ -157,9 +179,9 @@ func _process(delta: float) -> void:
 	}
 	samples.append(sample)
 	latest = sample
-	history.append(delta*1000)
+	history.append(frame_seconds*1000)
 	if history.size()>180: history.pop_front()
-	if elapsed>=warmup+duration: finish_scenario()
+	if measured_elapsed>=duration: finish_scenario()
 
 static func statistics(values: Array[float]) -> Dictionary:
 	if values.is_empty(): return {}
@@ -176,6 +198,12 @@ static func statistics(values: Array[float]) -> Dictionary:
 	return {"average_fps":1000.0*sorted.size()/total,"minimum_fps":1000.0/sorted[-1],"one_percent_low_fps":1000.0/(one_sum/slow_one),"point_one_percent_low_fps":1000.0/(tenth_sum/slow_tenth),"mean_frame_ms":total/sorted.size(),"p99_frame_ms":sorted[mini(sorted.size()-1,int(ceil(sorted.size()*0.99))-1)],"maximum_frame_ms":sorted[-1],"frames":sorted.size(),"measured_seconds":total/1000.0}
 
 func finish_scenario() -> void:
+	# Godot 4.5 ViewportTexture.get_size() can square canvas stretch scaling
+	# (godotengine/godot#110922). Read back once AFTER capture to get real pixels.
+	var captured_pixels = Vector2i.ZERO
+	if DisplayServer.get_name()!="headless":
+		var image = get_viewport().get_texture().get_image()
+		if image!=null: captured_pixels = image.get_size()
 	var frames: Array[float] = []
 	for sample in samples: frames.append(sample.frame_ms)
 	var summary = statistics(frames)
@@ -196,8 +224,9 @@ func finish_scenario() -> void:
 		"official":not quick and DisplayServer.get_name()!="headless" and not OS.has_feature("editor"),
 		"warmup_seconds":warmup,"requested_seconds":duration,"seed":42073,
 		"hardware":{"os":OS.get_name()+" "+OS.get_version(),"cpu":OS.get_processor_name(),"logical_cores":OS.get_processor_count(),"gpu":RenderingServer.get_video_adapter_name(),"renderer":RenderingServer.get_current_rendering_method(),"engine":Engine.get_version_info().string,"display_server":DisplayServer.get_name()},
-		"graphics":game.settings.duplicate(true),"resolution": {"width":get_viewport().get_texture().get_width(),"height":get_viewport().get_texture().get_height()},
+		"graphics":game.settings.duplicate(true),"resolution": {"width":captured_pixels.x,"height":captured_pixels.y},
 		"window_pixels":{"width":DisplayServer.window_get_size().x,"height":DisplayServer.window_get_size().y},
+		"camera_fov_degrees":game.spectator.fov,"physics_ticks_per_second":Engine.physics_ticks_per_second,
 		"metric_notes":{"frame_ms":"Wall time between rendered process callbacks; includes pacing and OS scheduling.","main_process_ms":"Godot main process monitor, not total CPU frame time.","gpu_ms":"Viewport measured GPU render time when supported; null if unavailable.","process_ram_mb":"Windows process working set sampled externally every second.","cpu_utilization_percent":"Whole game process CPU normalized by logical core count, sampled every second.","renderer_video_memory_mb":"Engine-reported renderer allocation estimate, not total dedicated VRAM residency.","active_particle_capacity":"Configured capacity of currently live emitters; not measured individual live particles.","reproducibility":"Fixed seed, ground navmesh, physics tick, camera route and timed FX; live AI is not bitwise deterministic.","gpu_utilization_percent":"Unavailable; never estimated from frame rate."},
 		"summary":summary,"samples":samples.duplicate(true)
 	}
@@ -211,7 +240,14 @@ func finish_scenario() -> void:
 	f.close()
 	write_csv(report,report_directory.path_join(run_id+".csv"))
 	last_path = json_path
-	results.append(report)
+	var compact = report.duplicate(false)
+	compact.erase("samples")
+	results.append(compact)
+	if results.size()>30: results.pop_front()
+	var history_file = FileAccess.open(report_directory.path_join("history.json"),FileAccess.WRITE)
+	if history_file:
+		history_file.store_string(JSON.stringify(results,"\t"))
+		history_file.close()
 	print("BENCHMARK_COMPLETE ",json_path," summary=",JSON.stringify(summary))
 	if not suite.is_empty():
 		begin_scenario(suite.pop_front())

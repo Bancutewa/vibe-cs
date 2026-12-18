@@ -20,6 +20,7 @@ func _ready() -> void:
 	add_child(ui_player)
 
 func play_at(id: String,p: Vector3,loudness: float = 0.0) -> void:
+	if DisplayServer.get_name()=="headless": return
 	if not sounds.has(id): return
 	var player = pool[cursor % pool.size()]
 	cursor += 1
@@ -29,6 +30,7 @@ func play_at(id: String,p: Vector3,loudness: float = 0.0) -> void:
 	player.play()
 
 func click() -> void:
+	if DisplayServer.get_name()=="headless": return
 	ui_player.stream = sounds.ui
 	ui_player.volume_db = linear_to_db(maxf(0.001,volume))-10
 	ui_player.play()

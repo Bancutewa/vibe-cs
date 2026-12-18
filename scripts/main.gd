@@ -157,6 +157,7 @@ func prepare_benchmark(index: int) -> void:
 	difficulty = "Normal"
 	spectator.current = true
 	player.weapons.hide()
+	spectator.fov = settings.fov
 	for box in player.hitboxes: box.collision_layer = 0
 	var count = 10 if index==2 else (20 if index==3 or index==5 or index==6 else 0)
 	for i in range(count):

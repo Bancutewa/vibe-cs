@@ -20,6 +20,11 @@ for (const name of files) {
   near(r.summary.minimum_fps, 1000/times.at(-1));
   near(r.summary.measured_seconds, sum/1000);
   assert.equal(r.graphics.vsync, false);
+  if (r.project_version) {
+    assert(r.resolution.width>0 && r.resolution.height>0);
+    assert(r.camera_fov_degrees>=65 && r.camera_fov_degrees<=115);
+    assert.equal(r.physics_ticks_per_second,60);
+  }
   assert(r.samples.every(s=>s.gpu_utilization_percent===null));
   assert(r.samples.every(s=>s.gpu_ms===null || s.gpu_ms>0));
   assert(r.samples.every(s=>s.cpu_utilization_percent===null || (s.cpu_utilization_percent>=0 && s.cpu_utilization_percent<=100)));

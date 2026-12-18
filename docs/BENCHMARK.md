@@ -17,7 +17,7 @@ Các bài C/D/F/G dùng cùng loại live AI, không thay bằng animation giả
 ## Đo và xuất
 
 - Khởi tạo → chờ 5 render frame ổn định → warmup 10 giây → lấy mẫu ít nhất 60 giây. Không đưa warmup vào điểm số.
-- Frame time là `delta` của frame render/process thực, bao gồm frame pacing và lịch hệ điều hành. Không phải GPU timer.
+- Frame time là chênh lệch đồng hồ monotonic `Time.get_ticks_usec()` giữa các callback render/process, bao gồm frame pacing và lịch hệ điều hành. Không dùng `delta` có thể bị engine clamp khi hitch, và không gọi đây là GPU timer. Thời gian capture tích lũy riêng, bảo đảm ít nhất 60 giây sau warmup.
 - FPS trung bình = số frame / tổng số giây đã đo.
 - Minimum FPS = 1000 / frame time lớn nhất (ms).
 - 1% low = 1000 / trung bình frame time của `ceil(N × 0.01)` frame chậm nhất. 0.1% low tương tự với `0.001`. Không lấy trung bình FPS tức thời.
@@ -31,6 +31,8 @@ Các bài C/D/F/G dùng cùng loại live AI, không thay bằng animation giả
 - Draw calls và primitives/triangles là số engine báo cáo trong frame, có thể gồm các pass bóng. Không phải riêng số triangle duy nhất của asset.
 
 Mỗi bài có `run-*.json` chứa metadata, settings, phương pháp, summary và raw samples; `run-*.csv` chứa một dòng mỗi frame. Giá trị không có là `null` trong JSON / ô trống trong CSV. File ghi lỗi sẽ báo lỗi và không hiển thị điểm thành công.
+
+Độ phân giải lấy từ kích thước ảnh readback thực sau khi đã kết thúc capture; lần readback này không được đưa vào FPS. Đồng thời ghi kích thước window, FOV camera thực và physics tick rate. Godot 4.5 có [lỗi ViewportTexture size khi canvas stretch](https://github.com/godotengine/godot/issues/110922), nên không dùng riêng `get_visible_rect()` hoặc `ViewportTexture.get_size()` để khẳng định số pixel.
 
 `official=true` chỉ khi chạy runtime Windows/export template, có renderer và đủ thời lượng chuẩn. Các lượt `--quick-benchmark` dùng 1 + 3 giây và có `validation_only=true`. Headless và engine/editor portable không phải lượt chính thức. Kết quả máy ảo, cửa sổ mất focus, thay đổi tải nền, nhiệt độ và power limit đều có thể ảnh hưởng kết quả; metadata không thể tự chứng minh các điều kiện đó giống nhau.
 

@@ -4,6 +4,7 @@ tools/*.zip
 tools/*.tpz
 tools/windows_*_x86_64.exe
 build/
-reports/
+/reports/*
+!/reports/.gdignore
 *.log
 tools/version.txt

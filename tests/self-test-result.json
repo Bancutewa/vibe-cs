@@ -1,0 +1,122 @@
+{
+	"checks": [
+		{
+			"name": "armor reduces damage",
+			"pass": true
+		},
+		{
+			"name": "headshot lethal",
+			"pass": true
+		},
+		{
+			"name": "four firearm definitions",
+			"pass": true
+		},
+		{
+			"name": "benchmark mean and lows",
+			"pass": true
+		},
+		{
+			"name": "navmesh has polygons",
+			"pass": true
+		},
+		{
+			"name": "wall blocks line of sight",
+			"pass": true
+		},
+		{
+			"name": "deathmatch bots spawned",
+			"pass": true
+		},
+		{
+			"name": "spawn has health",
+			"pass": true
+		},
+		{
+			"name": "kill scoring",
+			"pass": true
+		},
+		{
+			"name": "bot respawn",
+			"pass": true
+		},
+		{
+			"name": "weapon consumes magazine",
+			"pass": true
+		},
+		{
+			"name": "reload starts",
+			"pass": true
+		},
+		{
+			"name": "reload transfers reserve ammo",
+			"pass": true
+		},
+		{
+			"name": "round winner increments score",
+			"pass": true
+		},
+		{
+			"name": "next round resets objective",
+			"pass": true
+		},
+		{
+			"name": "practice empty server",
+			"pass": true
+		},
+		{
+			"name": "twenty bots supported",
+			"pass": true
+		},
+		{
+			"name": "all grenade effects executed",
+			"pass": true
+		},
+		{
+			"name": "hitscan damages real body hitbox",
+			"pass": true
+		},
+		{
+			"name": "AI moves or engages a visible target",
+			"pass": true
+		},
+		{
+			"name": "AI live fire consumes ammo",
+			"pass": true
+		},
+		{
+			"name": "logical Escape key pauses game",
+			"pass": true
+		},
+		{
+			"name": "logical R key starts reload",
+			"pass": true
+		},
+		{
+			"name": "bot plants bomb at a real bombsite",
+			"pass": true
+		},
+		{
+			"name": "bot defuses bomb and wins round",
+			"pass": true
+		},
+		{
+			"name": "Low preset changes renderer workload",
+			"pass": true
+		},
+		{
+			"name": "High preset restores shadows",
+			"pass": true
+		},
+		{
+			"name": "seven benchmark scenarios defined",
+			"pass": true
+		},
+		{
+			"name": "NavMesh connects spawn to A site",
+			"pass": true
+		}
+	],
+	"failed": 0,
+	"passed": 29
+}

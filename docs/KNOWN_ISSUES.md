@@ -12,7 +12,7 @@
 - Audio được tổng hợp và định vị 3D; chưa có bản thu súng thật, acoustic occlusion hay reverb zones.
 - Một số metric engine không có trong release/backend có thể là null; GPU utilization không có. Particle metric là emitter capacity, VRAM là engine allocation estimate. Process sampler dựa vào Windows PowerShell; không có dữ liệu nếu policy/khả năng máy chặn sampler.
 - Live AI có seed nhưng không bitwise deterministic. Điểm đo là chi phí game alpha này, không thể dùng để suy ra FPS CS2 hoặc thay thế benchmark phần cứng chuyên dụng.
-- Một lượt headless self-test có thể báo `ObjectDB instances leaked at exit` do thoát ngay sau coroutine test. Không thấy lỗi compile/runtime trong các lượt gameplay/benchmark đã ghi nhận; cảnh báo shutdown này cần theo dõi khi mở rộng test harness.
+- Headless self-test không phát audio; việc phát âm thanh phải được kiểm tra trong native renderer. Đã sửa cảnh báo audio playback bị giữ khi test headless thoát nhanh.
 - Keyboard được kiểm tra bằng sự kiện Godot logical/physical và mouse bằng cửa sổ game. Công cụ tự động hóa desktop không gửi phím ổn định trong phiên này; chưa xác minh đầy đủ mọi tổ hợp bằng bàn phím vật lý của người dùng.
 
 Các mục này được ghi lại để phân biệt tính năng chạy được với yêu cầu production còn thiếu; không xem benchmark alpha là chứng minh toàn bộ spec đã hoàn tất.

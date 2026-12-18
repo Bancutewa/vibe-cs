@@ -34,5 +34,6 @@ FSM có patrol/search/detect/chase/aim/shoot/cover/retreat/reload/attack/defend.
 - Pool 128 tracers, 100 impact marks, 40 shells, 24 GPU emitters và 32 audio sources. Tránh Instantiate/Destroy mỗi viên đạn.
 - Quyết định AI lệch pha theo bot, cập nhật 0.22–0.36 giây, movement/physics 60 Hz.
 - Benchmark lấy mẫu counter có chi phí thấp; process memory/CPU lấy riêng mỗi giây. Raw frame samples được giữ trong RAM đến khi xong bài để tránh ghi disk mỗi frame.
+- Lịch sử lưu riêng bản summary nhỏ; không giữ raw sample của những lượt cũ trong RAM khi benchmark lượt mới.
 
 Các phần còn cấp phát: tạo bot khi thay trận, tạo grenade khi ném, cấu hình particle resource lúc burst, snapshot dictionary mỗi frame trong benchmark. Đây là alpha; chưa đạt zero-allocation workload, chưa có LOD/occlusion bake hoặc profile dài hạn toàn game.

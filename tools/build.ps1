@@ -4,6 +4,7 @@ $engine = Join-Path $PSScriptRoot 'godot\Godot_v4.5.1-stable_win64_console.exe'
 if (-not (Test-Path -LiteralPath $engine)) { throw 'Run tools/bootstrap.ps1 first.' }
 $buildDir = Join-Path $projectRoot 'build'
 New-Item -ItemType Directory -Path $buildDir -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $buildDir '.gdignore'), '')
 & $engine --headless --path $projectRoot --editor --import --quit
 if ($LASTEXITCODE -ne 0) { throw 'Godot import failed.' }
 $testStarted = [DateTime]::UtcNow
